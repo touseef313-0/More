@@ -1,0 +1,352 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FB Downloader • Hacker Style</title>
+  <meta name="description" content="Neon hacker-style UI to fetch Facebook video download links via velyn.biz.id API" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' rx='48' fill='%23000'/%3E%3Cpath d='M44 212 212 44' stroke='%230f0' stroke-width='16'/%3E%3Cpath d='M44 44 212 212' stroke='%230f0' stroke-width='16'/%3E%3C/svg%3E" />
+  <style>
+    /* Reset */
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background: #000; color: #c8facc; overflow: hidden; }/* Matrix rain background */
+#matrix { position: fixed; inset: 0; z-index: 0; filter: contrast(120%) saturate(140%); }
+.scrim { position: fixed; inset: 0; background: radial-gradient(1200px 800px at 70% -10%, rgba(0,255,100,0.25), transparent 60%), radial-gradient(1000px 700px at 20% 120%, rgba(0,255,200,0.2), transparent 60%); pointer-events: none; z-index: 1; }
+
+/* Layout */
+.container { position: relative; z-index: 2; display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; }
+header { padding: clamp(16px, 2vw, 28px); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #a7f3a7; }
+.brand .logo { width: 28px; height: 28px; border: 2px solid #0f0; border-radius: 8px; box-shadow: 0 0 12px #0f0 inset, 0 0 12px #0f0; }
+.brand .title { font-weight: 800; letter-spacing: 1px; text-transform: uppercase; font-size: clamp(14px, 3vw, 18px); }
+
+main { display: grid; place-items: center; padding: clamp(16px, 2vw, 24px); }
+.card { width: min(950px, 92vw); border: 1px solid rgba(0,255,120,0.25); background: linear-gradient(180deg, rgba(0,20,0,0.7), rgba(0,0,0,0.8)); backdrop-filter: blur(2px); border-radius: 20px; box-shadow: 0 0 0 1px rgba(0,255,90,0.15), 0 0 40px rgba(0,255,120,0.08); overflow: hidden; }
+
+.card .head { padding: 18px 18px 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.headline { font-size: clamp(20px, 4vw, 28px); font-weight: 900; color: #eaffea; text-shadow: 0 0 8px rgba(0,255,120,0.6); letter-spacing: .5px; }
+.subtitle { color: #90f5b0; opacity: 0.8; font-size: clamp(12px, 2.4vw, 14px); }
+
+.panel { padding: 18px; display: grid; gap: 14px; border-top: 1px solid rgba(0,255,120,0.15); }
+
+.input-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
+.input { width: 100%; padding: 14px 14px; border-radius: 14px; border: 1px solid rgba(0,255,120,0.3); background: rgba(0,15,0,0.8); color: #d3ffd3; outline: none; font-size: 15px; box-shadow: 0 0 0 1px transparent; }
+.input:focus { box-shadow: 0 0 0 1px rgba(0,255,160,0.4), 0 0 18px rgba(0,255,120,0.15); }
+
+.btn { position: relative; border: none; outline: none; padding: 12px 16px; border-radius: 12px; cursor: pointer; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; font-size: 12px; color: #001b00; background: linear-gradient(180deg, #7cffc0, #35ff88); box-shadow: 0 6px 24px rgba(0,255,150,0.25), 0 0 0 1px rgba(0,255,150,0.35) inset; transition: transform .06s ease, filter .2s ease; }
+.btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+.btn-ghost { background: rgba(0,0,0,0.6); color: #a6f7c6; border: 1px solid rgba(0,255,150,0.35); box-shadow: 0 0 24px rgba(0,255,150,0.1) inset; }
+
+.helper-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip { font-size: 12px; color: #8cf7b7; padding: 6px 10px; background: rgba(0,255,120,0.08); border: 1px dashed rgba(0,255,120,0.25); border-radius: 999px; }
+
+.status { display: none; align-items: center; gap: 10px; font-size: 13px; color: #a6ffb6; }
+.status.visible { display: inline-flex; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 840px) { .grid { grid-template-columns: 1fr; } }
+
+.section { border: 1px solid rgba(0,255,120,0.15); border-radius: 16px; padding: 14px; background: rgba(0,15,0,0.6); }
+.section h3 { margin: 0 0 10px; font-size: 14px; letter-spacing: .6px; text-transform: uppercase; color: #b7ffcb; }
+
+.thumb { width: 100%; border-radius: 12px; border: 1px solid rgba(0,255,120,0.2); box-shadow: 0 10px 32px rgba(0,255,120,0.08); }
+
+.links { display: grid; gap: 8px; }
+.link-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid rgba(0,255,120,0.15); border-radius: 12px; background: rgba(0,20,0,0.6); }
+.link-row a { color: #d8ffd8; text-decoration: none; word-break: break-all; }
+
+.code { background: rgba(0,0,0,0.65); border: 1px solid rgba(0,255,120,0.2); border-radius: 12px; padding: 12px; max-height: 320px; overflow: auto; color: #d9ffd9; font-size: 12px; }
+
+.footer { padding: 16px; text-align: center; color: #9df5b7; opacity: .9; font-size: 12px; }
+
+/* Glitchy heading animation */
+.glitch { position: relative; display: inline-block; isolation: isolate; }
+.glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; mix-blend-mode: screen; filter: blur(.5px); opacity: .7; }
+.glitch::before { transform: translate(-1px, 0); color: #00ffa6; animation: glitchA 3s infinite linear alternate-reverse; }
+.glitch::after  { transform: translate(1px, 0); color: #00ffea; animation: glitchB 2.6s infinite linear alternate; }
+@keyframes glitchA { 0% { clip-path: inset(0 0 85% 0); } 20% { clip-path: inset(10% 0 60% 0); } 40% { clip-path: inset(60% 0 38% 0); } 60% { clip-path: inset(82% 0 0 0); } 80% { clip-path: inset(0 0 90% 0); } 100% { clip-path: inset(0 0 0 0); } }
+@keyframes glitchB { 0% { clip-path: inset(80% 0 0 0); } 25% { clip-path: inset(0 0 60% 0); } 50% { clip-path: inset(40% 0 10% 0); } 75% { clip-path: inset(0 0 90% 0); } 100% { clip-path: inset(0 0 0 0); } }
+
+/* Tiny toast */
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(0,30,0,0.9); border: 1px solid rgba(0,255,120,0.35); color: #b7ffcb; padding: 10px 14px; border-radius: 999px; font-size: 12px; box-shadow: 0 10px 30px rgba(0,255,120,0.15); opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 5; }
+.toast.show { opacity: 1; }
+
+  </style>
+</head>
+<body>
+  <canvas id="matrix" aria-hidden="true"></canvas>
+  <div class="scrim" aria-hidden="true"></div>  <div class="container">
+    <header>
+      <a class="brand" href="#" onclick="event.preventDefault(); window.location.reload();">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="title">FB Downloader</div>
+      </a>
+    </header><main>
+  <section class="card" role="region" aria-label="Facebook downloader">
+    <div class="head">
+      <div>
+        <div class="headline glitch" data-text="Hack the Stream">Hack the Stream</div>
+        <div class="subtitle">Paste a public Facebook video URL → get downloadable links (via velyn.biz.id API)</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="input-row">
+        <input id="fbUrl" class="input" type="url" placeholder="https://www.facebook.com/..." autocomplete="off" spellcheck="false"/>
+        <button id="pasteBtn" class="btn-ghost btn" title="Paste from clipboard">Paste</button>
+        <button id="goBtn" class="btn" title="Fetch download links">Analyze</button>
+      </div>
+      <div class="helper-row">
+        <div class="chip">Tip: URL must be public.</div>
+        <div class="chip">CORS-safe (server must allow it). If blocked, open the direct API link.</div>
+        <span id="status" class="status" aria-live="polite">⏳ Contacting API…</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="grid">
+        <div class="section">
+          <h3>Preview</h3>
+          <img id="thumb" class="thumb" alt="thumbnail" style="display:none"/>
+          <video id="video" class="thumb" controls playsinline style="display:none; margin-top:10px;"></video>
+          <div id="meta" style="margin-top:10px; color:#c8facc;"></div>
+        </div>
+        <div class="section">
+          <h3>Links</h3>
+          <div id="links" class="links"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section">
+        <h3>Raw Response</h3>
+        <pre id="raw" class="code" aria-live="polite">—</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">Built for educational use. Respect copyright and platform terms.</footer>
+
+  </div>  <div id="toast" class="toast" role="status" aria-live="polite"></div>  <script>
+    const API_BASE = 'https://www.velyn.biz.id/api/downloader/facebookdl?url=';
+
+    const $ = sel => document.querySelector(sel);
+    const statusEl = $('#status');
+    const urlEl = $('#fbUrl');
+    const linksEl = $('#links');
+    const rawEl = $('#raw');
+    const thumbEl = $('#thumb');
+    const videoEl = $('#video');
+    const metaEl = $('#meta');
+
+    function toast(msg) {
+      const t = $('#toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    async function doPaste() {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) { urlEl.value = txt.trim(); toast('Pasted from clipboard'); }
+        else toast('Clipboard is empty');
+      } catch (e) { toast('Clipboard not allowed'); }
+    }
+
+    function setStatus(on, msg = 'Contacting API…') {
+      statusEl.textContent = '⏳ ' + msg;
+      statusEl.classList.toggle('visible', !!on);
+    }
+
+    function escapeHTML(str) { return str.replace(/[&<>]/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[s])); }
+
+    function pretty(obj) {
+      try { return JSON.stringify(obj, null, 2); } catch { return String(obj); }
+    }
+
+    function unique(arr) { return [...new Set(arr)]; }
+
+    function collectLinks(obj) {
+      const out = [];
+      const qualities = [];
+      const thumbs = [];
+      let title = '';
+
+      (function walk(x, path = '') {
+        if (!x) return;
+        if (typeof x === 'string') {
+          const v = x.trim();
+          const isUrl = /^https?:\/\//i.test(v);
+          if (isUrl) {
+            out.push(v);
+            if (/\.mp4(\?|$)/i.test(v) || /\/video/gi.test(v)) qualities.push({ label: 'auto', url: v });
+            if (/\.(jpg|jpeg|png|webp)(\?|$)/i.test(v)) thumbs.push(v);
+          }
+          return;
+        }
+        if (Array.isArray(x)) { x.forEach((v,i)=>walk(v, path + '['+i+']')); return; }
+        if (typeof x === 'object') {
+          for (const k in x) {
+            if (!title && /title|caption|name/i.test(k) && typeof x[k] === 'string') title = x[k];
+            if (/url|download|href|link/i.test(k) && typeof x[k] === 'string') out.push(x[k]);
+            if (/quality|label|res|type/i.test(k) && typeof x[k] === 'string' && x.url) qualities.push({ label: x[k], url: x.url });
+            walk(x[k], path + (path ? '.' : '') + k);
+          }
+        }
+      })(obj);
+
+      return {
+        any: unique(out),
+        qualities: dedupeQualities(qualities),
+        thumbs: unique(thumbs),
+        title: title || ''
+      };
+    }
+
+    function dedupeQualities(arr) {
+      const seen = new Set();
+      const cleaned = [];
+      for (const q of arr) {
+        const key = (q.label||'auto') + '|' + q.url;
+        if (!seen.has(key) && /^https?:\/\//i.test(q.url)) { seen.add(key); cleaned.push(q); }
+      }
+      // If none had labels, try to infer from URL
+      return cleaned.map(q => ({
+        label: inferQuality(q.label, q.url),
+        url: q.url
+      }));
+    }
+
+    function inferQuality(label, url) {
+      if (/1080|hd/gi.test(url)) return '1080p/HD';
+      if (/720/gi.test(url)) return '720p';
+      if (/480/gi.test(url)) return '480p';
+      if (/360/gi.test(url)) return '360p';
+      if (/sd/gi.test(url)) return 'SD';
+      return label || 'Direct';
+    }
+
+    function renderLinks(collected) {
+      linksEl.innerHTML = '';
+      const makeRow = (label, url) => {
+        const row = document.createElement('div');
+        row.className = 'link-row';
+        const a = document.createElement('a');
+        a.href = url; a.target = '_blank'; a.rel = 'noreferrer noopener';
+        a.textContent = url;
+        const tag = document.createElement('div');
+        tag.className = 'chip';
+        tag.textContent = label;
+        const copy = document.createElement('button');
+        copy.className = 'btn-ghost btn';
+        copy.textContent = 'Copy';
+        copy.onclick = () => { navigator.clipboard.writeText(url); toast('Link copied'); };
+        row.append(a, tag, copy);
+        return row;
+      };
+
+      const used = new Set();
+      // Prefer quality-labelled links first
+      for (const q of collected.qualities) {
+        if (used.has(q.url)) continue; used.add(q.url);
+        linksEl.appendChild(makeRow(q.label, q.url));
+      }
+      // Then any other unique URLs
+      for (const u of collected.any) {
+        if (used.has(u)) continue; used.add(u);
+        linksEl.appendChild(makeRow('Direct', u));
+      }
+
+      if (!linksEl.children.length) {
+        linksEl.innerHTML = '<div class="chip">No links found in response.</div>';
+      }
+    }
+
+    function renderPreview({ thumbs, title }, raw) {
+      // title
+      metaEl.innerHTML = '';
+      if (title) metaEl.innerHTML += `<div><strong>Title:</strong> ${escapeHTML(title)}</div>`;
+
+      // thumbnail
+      if (thumbs && thumbs.length) {
+        thumbEl.src = thumbs[0]; thumbEl.style.display = '';
+      } else {
+        thumbEl.style.display = 'none';
+      }
+
+      // try auto-playable if any mp4 url is found
+      const mp4 = findFirstMp4(raw);
+      if (mp4) { videoEl.src = mp4; videoEl.style.display = ''; }
+      else { videoEl.removeAttribute('src'); videoEl.style.display = 'none'; }
+    }
+
+    function findFirstMp4(obj) {
+      let found = '';
+      (function walk(x) {
+        if (found) return;
+        if (typeof x === 'string' && /https?:\/\/.+\.mp4(\?|$)/i.test(x)) { found = x; return; }
+        if (Array.isArray(x)) x.forEach(walk);
+        else if (x && typeof x === 'object') for (const k in x) walk(x[k]);
+      })(obj);
+      return found;
+    }
+
+    async function fetchLinks() {
+      const url = urlEl.value.trim();
+      if (!/^https?:\/\//i.test(url)) { toast('Enter a valid Facebook URL'); urlEl.focus(); return; }
+
+      setStatus(true);
+      linksEl.innerHTML = '';
+      rawEl.textContent = '—';
+      metaEl.textContent = '';
+      thumbEl.style.display = 'none';
+      videoEl.style.display = 'none';
+
+      try {
+        const endpoint = API_BASE + encodeURIComponent(url);
+        const res = await fetch(endpoint, { method: 'GET' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        rawEl.textContent = pretty(data);
+        const collected = collectLinks(data);
+        renderLinks(collected);
+        renderPreview(collected, data);
+        setStatus(false, '');
+      } catch (err) {
+        setStatus(false);
+        rawEl.textContent = 'Error: ' + (err && err.message ? err.message : String(err));
+        linksEl.innerHTML = '<div class="chip">Failed to fetch. If CORS blocked, open API directly in a new tab.</div>';
+      }
+    }
+
+    $('#goBtn').addEventListener('click', fetchLinks);
+    $('#pasteBtn').addEventListener('click', doPaste);
+    urlEl.addEventListener('keydown', e => { if (e.key === 'Enter') fetchLinks(); });
+
+    // Matrix rain
+    (function matrixRain() {
+      const canvas = document.getElementById('matrix');
+      const ctx = canvas.getContext('2d');
+      const glyphs = '01\u25A0\u25A1\u25A3\u25A6\u25A7\u25A9\u2588\u2591\u2592\u2593';
+      let w, h, cols, drops;
+      function resize() {
+        w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; cols = Math.floor(w / 16); drops = Array(cols).fill(0).map(()=>Math.random()*h/16);
+      }
+      window.addEventListener('resize', resize); resize();
+      function step() {
+        ctx.fillStyle = 'rgba(0, 15, 0, .15)'; ctx.fillRect(0,0,w,h);
+        ctx.fillStyle = '#00ff99'; ctx.font = '16px monospace';
+        for (let i=0; i<drops.length; i++) {
+          const text = glyphs[Math.floor(Math.random()*glyphs.length)];
+          ctx.fillText(text, i*16, drops[i]*16);
+          if (drops[i]*16 > h && Math.random()> .975) drops[i]=0; drops[i]++;
+        }
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    })();
+  </script></body>
+</html>
